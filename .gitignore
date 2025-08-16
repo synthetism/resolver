@@ -3,5 +3,5 @@ dist
 node_modules/
 *.tgz
 coverage
-private/*.json
+private
 tmp

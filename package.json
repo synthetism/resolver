@@ -1,7 +1,7 @@
 {
-  "name": "did-resolver-unit",
+  "name": "@synet/resolver",
   "version": "1.0.0",
-  "description": "",
+  "description": "Resolve DID documents",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
   "type": "module",
@@ -63,7 +63,6 @@
   "email": "core@synthetism.ai",
   "license": "MIT",
   "dependencies": {
-    "@synet/unit": "^1.0.9",
-    "did-resolver": "^4.1.0"
+    "@synet/unit": "^1.0.9"
   }
 }
