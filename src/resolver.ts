@@ -30,182 +30,28 @@ import {
 } from '@synet/unit';
 
 // Import proven utilities and types
-import { parseDID, isDID, validateDID } from './utils.js';
+import { 
+    parseDID, 
+    isDID, 
+    validateDID,
+    resolveDidKey,
+    resolveDidWeb,
+ } from './utils.js';
 import type { 
   DIDComponents, 
   DIDParseResult, 
   DIDDocument, 
   VerificationMethod, 
   Service,
-  JsonWebKey 
+  JsonWebKey,
+  DIDResolutionResult,
+  DIDResolutionMetadata,
+  DIDDocumentMetadata,
+  DIDResolutionOptions
 } from './types.js';
 
-// =============================================================================
-// PURE RESOLVER TYPES (Built on proven @synet/did foundation)
-// =============================================================================
-
-export interface ParsedDID {
-  method: string;
-  id: string;
-  did: string;
-  didUrl: string;
-  path?: string;
-  query?: Record<string, string>;
-  fragment?: string;
-}
-
-export interface DIDResolutionResult {
-  didResolutionMetadata: DIDResolutionMetadata;
-  didDocument: DIDDocument | null;
-  didDocumentMetadata: DIDDocumentMetadata;
-}
-
-export interface DIDResolutionMetadata {
-  contentType?: string;
-  error?: 'invalidDid' | 'notFound' | 'representationNotSupported' | 'unsupportedDidMethod' | string;
-  message?: string;
-}
-
-export interface DIDDocumentMetadata {
-  created?: string;
-  updated?: string;
-  deactivated?: boolean;
-  nextUpdate?: string;
-  versionId?: string;
-  nextVersionId?: string;
-  equivalentId?: string;
-  canonicalId?: string;
-}
-
-export interface DIDResolutionOptions {
-  accept?: string;
-  versionId?: string;
-  versionTime?: string;
-  noCache?: boolean;
-}
-
-// =============================================================================
-// PROVEN DID PARSING (Using tested @synet/did utilities)
-// =============================================================================
-
-/**
- * Parse DID URL using proven utilities and convert to our interface
- */
-function parseDidUrl(didUrl: string): ParsedDID | null {
-  const result = parseDID(didUrl);
-  
-  if (!result.isValid) {
-    return null;
-  }
-
-  const { components, did } = result;
-  
-  return {
-    method: components.method,
-    id: components.identifier,
-    did,
-    didUrl,
-    path: components.path,
-    query: components.query,
-    fragment: components.fragment
-  };
-}
-
-// =============================================================================
-// PURE DID RESOLVERS (No External Dependencies)
-// =============================================================================
-
-/**
- * Resolve did:key - Pure Ed25519 implementation
- */
-export function resolveDidKey(parsed: ParsedDID): DIDResolutionResult {
-  const { did, id } = parsed;
-  
-  // Basic validation for did:key
-  if (!id.startsWith('z')) {
-    return {
-      didResolutionMetadata: { error: 'invalidDid', message: 'did:key identifier must start with z' },
-      didDocument: null,
-      didDocumentMetadata: {}
-    };
-  }
-
-  // Create minimal DID document for did:key
-  const didDocument: DIDDocument = {
-    '@context': [
-      'https://www.w3.org/ns/did/v1',
-      'https://w3id.org/security/suites/ed25519-2020/v1'
-    ],
-    id: did,
-    verificationMethod: [{
-      id: `${did}#${id}`,
-      type: 'Ed25519VerificationKey2020',
-      controller: did,
-      publicKeyMultibase: id
-    }],
-    authentication: [`${did}#${id}`],
-    assertionMethod: [`${did}#${id}`],
-    capabilityDelegation: [`${did}#${id}`],
-    capabilityInvocation: [`${did}#${id}`]
-  };
-
-  return {
-    didResolutionMetadata: { contentType: 'application/did+json' },
-    didDocument,
-    didDocumentMetadata: { created: new Date().toISOString() }
-  };
-}
-
-/**
- * Resolve did:web - Pure web-based implementation
- */
-export async function resolveDidWeb(parsed: ParsedDID): Promise<DIDResolutionResult> {
-  const { did, id } = parsed;
-  
-  try {
-    // Convert DID to URL
-    // did:web:example.com -> https://example.com/.well-known/did.json
-    // did:web:example.com:path -> https://example.com/path/did.json
-    
-    const parts = id.split(':');
-    const domain = decodeURIComponent(parts[0]);
-    const path = parts.length > 1 ? '/' + parts.slice(1).map(decodeURIComponent).join('/') : '';
-    
-    const url = `https://${domain}${path}/.well-known/did.json`;
-    
-    // In real implementation, fetch from URL
-    // For now, return minimal document
-    const didDocument: DIDDocument = {
-      '@context': ['https://www.w3.org/ns/did/v1'],
-      id: did,
-      verificationMethod: [{
-        id: `${did}#key-1`,
-        type: 'Ed25519VerificationKey2020',
-        controller: did,
-        publicKeyMultibase: 'z6MkhaXgBZDvotDkL5257faiztiGiC2QtKLGpbnnEGta2doK' // Placeholder
-      }],
-      authentication: [`${did}#key-1`]
-    };
-
-    return {
-      didResolutionMetadata: { contentType: 'application/did+json' },
-      didDocument,
-      didDocumentMetadata: { 
-        created: new Date().toISOString()
-      }
-    };
-
-  } catch (error) {
-    return {
-      didResolutionMetadata: { 
-        error: 'notFound', 
-        message: error instanceof Error ? error.message : 'Unknown error' 
-      },
-      didDocument: null,
-      didDocumentMetadata: {}
-    };
-  }
-}
+// No conversion needed - use proven types directly
+export { parseDID } from './utils.js';
 
 // =============================================================================
 // PURE UNIT ARCHITECTURE DID RESOLVER
@@ -240,7 +86,7 @@ export interface DIDParseEvent extends Event {
   didUrl: string;
   valid: boolean;
   errorMsg?: string;
-  parsed?: ParsedDID;
+  parsed?: DIDParseResult;
 }
 
 /**
@@ -351,9 +197,9 @@ export class PureDIDResolverUnit extends Unit<PureDIDResolverProps> {
     const startTime = Date.now();
     
     // Parse DID first
-    const parsed = this.parse(didUrl);
-    if (!parsed) {
-      const error = 'Invalid DID format';
+    const parseResult = this.parse(didUrl);
+    if (!parseResult.isValid) {
+      const error = parseResult.error || 'Invalid DID format';
       const result: DIDResolutionResult = {
         didResolutionMetadata: { error: 'invalidDid', message: error },
         didDocument: null,
@@ -381,7 +227,7 @@ export class PureDIDResolverUnit extends Unit<PureDIDResolverProps> {
           type: 'did.resolve.cache',
           timestamp: new Date(),
           did: didUrl,
-          method: parsed.method,
+          method: parseResult.components.method,
           duration: Date.now() - startTime,
           cached: true,
           result: cached
@@ -394,18 +240,18 @@ export class PureDIDResolverUnit extends Unit<PureDIDResolverProps> {
       let result: DIDResolutionResult;
 
       // Pure SYNET resolution - only methods we actually use
-      switch (parsed.method) {
+      switch (parseResult.components.method) {
         case 'key':
-          result = resolveDidKey(parsed);
+          result = resolveDidKey(parseResult);
           break;
         case 'web':
-          result = await resolveDidWeb(parsed);
+          result = await resolveDidWeb(parseResult);
           break;
         default:
           result = {
             didResolutionMetadata: { 
               error: 'unsupportedDidMethod', 
-              message: `SYNET supports only did:key and did:web. Method '${parsed.method}' is not supported.` 
+              message: `SYNET supports only did:key and did:web. Method '${parseResult.components.method}' is not supported.` 
             },
             didDocument: null,
             didDocumentMetadata: {}
@@ -421,7 +267,7 @@ export class PureDIDResolverUnit extends Unit<PureDIDResolverProps> {
         type: 'did.resolve.success',
         timestamp: new Date(),
         did: didUrl,
-        method: parsed.method,
+        method: parseResult.components.method,
         duration: Date.now() - startTime,
         result
       });
@@ -440,7 +286,7 @@ export class PureDIDResolverUnit extends Unit<PureDIDResolverProps> {
         type: 'did.resolve.error',
         timestamp: new Date(),
         did: didUrl,
-        method: parsed.method,
+        method: parseResult.components.method,
         duration: Date.now() - startTime,
         errorMsg,
         result
@@ -451,17 +297,17 @@ export class PureDIDResolverUnit extends Unit<PureDIDResolverProps> {
   }
 
   /**
-   * Parse DID URL into components - Using proven utilities
+   * Parse DID URL into components - Using proven utilities directly
    */
-  parse(didUrl: string): ParsedDID | null {
-    const parsed = parseDidUrl(didUrl);
+  parse(didUrl: string): DIDParseResult {
+    const parsed = parseDID(didUrl);
     
     this.emitEvent('did.parse.success', {
       type: 'did.parse.success',
       timestamp: new Date(),
       didUrl,
-      valid: !!parsed,
-      parsed: parsed || undefined
+      valid: parsed.isValid,
+      parsed: parsed
     });
 
     return parsed;

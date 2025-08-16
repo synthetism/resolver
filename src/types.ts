@@ -12,18 +12,16 @@
  */
 export type DIDMethod = "key" | "web";
 
-
-export interface ParsedDID {
-  method: string;
-  id: string;
-  did: string;
-  didUrl: string;
+/**
+ * DID URL components
+ */
+export interface DIDComponents {
+  method: DIDMethod;
+  identifier: string;
   path?: string;
   query?: Record<string, string>;
   fragment?: string;
 }
-
-
 
 export interface DIDResolutionMetadata {
   contentType?: string;

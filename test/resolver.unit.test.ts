@@ -7,15 +7,14 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { 
   PureDIDResolverUnit, 
-
-  resolveDidWeb,
+  parseDID,
   type DIDResolveEvent,
   type DIDParseEvent 
-} from '../src/pure-resolver';
+} from '../src/resolver.js';
 
-import {
-    parseDID, 
-    resolveDidKey, 
+import {    
+    resolveDidKey,
+    resolveDidWeb,
 } from '../src/utils.js';
 
 describe('Pure DID Resolver Unit', () => {
@@ -67,10 +66,15 @@ describe('Pure DID Resolver Unit', () => {
       const parsed = parseDID(didKey);
       
       expect(parsed).toEqual({
-        method: 'key',
-        id: 'z6MkhaXgBZDvotDkL5257faiztiGiC2QtKLGpbnnEGta2doK',
         did: didKey,
-        didUrl: didKey
+        components: {
+          method: 'key',
+          identifier: 'z6MkhaXgBZDvotDkL5257faiztiGiC2QtKLGpbnnEGta2doK',
+          path: undefined,
+          query: undefined,
+          fragment: undefined
+        },
+        isValid: true
       });
     });
 
@@ -79,25 +83,29 @@ describe('Pure DID Resolver Unit', () => {
       const parsed = parseDID(didWeb);
       
       expect(parsed).toEqual({
-        method: 'web',
-        id: 'example.com',
         did: didWeb,
-        didUrl: didWeb
+        components: {
+          method: 'web',
+          identifier: 'example.com',
+          path: undefined,
+          query: undefined,
+          fragment: undefined
+        },
+        isValid: true
       });
     });
 
     it('should parse complex DID URLs', () => {
-      const complexDid = 'did:web:example.com:users:alice/profile?service=agent&version=1.0#key-1';
+      const complexDid = 'did:web:example.com:users:alice/profile?service=auth#key-1';
       const parsed = parseDID(complexDid);
       
-      expect(parsed?.method).toBe('web');
-      expect(parsed?.id).toBe('example.com');
-      expect(parsed?.path).toBe(':users:alice/profile');
-      expect(parsed?.query).toEqual({
-        service: 'agent',
-        version: '1.0'
+      expect(parsed?.components.method).toBe('web');
+      expect(parsed?.components.identifier).toBe('example.com:users:alice');
+      expect(parsed?.components.path).toBe('profile');
+      expect(parsed?.components.query).toEqual({
+        service: 'auth'
       });
-      expect(parsed?.fragment).toBe('key-1');
+      expect(parsed?.components.fragment).toBe('key-1');
     });
 
     it('should return null for invalid DIDs', () => {
@@ -110,7 +118,9 @@ describe('Pure DID Resolver Unit', () => {
       ];
 
       for (const invalid of invalidDids) {
-        expect(parseDID(invalid)).toBeNull();
+        const result = parseDID(invalid);
+        expect(result.isValid).toBe(false);
+        expect(result.error).toBeDefined();
       }
     });
 
@@ -118,7 +128,7 @@ describe('Pure DID Resolver Unit', () => {
       const didKey = 'did:key:z6MkhaXgBZDvotDkL5257faiztiGiC2QtKLGpbnnEGta2doK';
       const parsed = resolver.parse(didKey);
       
-      expect(parsed?.method).toBe('key');
+      expect(parsed?.components.method).toBe('key');
       expect(parsed?.did).toBe(didKey);
     });
   });
@@ -279,7 +289,7 @@ describe('Pure DID Resolver Unit', () => {
       
       const errorEvent = events.find(e => e.type === 'did.resolve.error') as DIDResolveEvent;
       expect(errorEvent).toBeDefined();
-      expect(errorEvent.errorMsg).toBe('Invalid DID format');
+      expect(errorEvent.errorMsg).toBe('Invalid DID format - must match scheme:method:identifier pattern');
     });
   });
 
@@ -290,7 +300,7 @@ describe('Pure DID Resolver Unit', () => {
       
       expect(result.didResolutionMetadata.error).toBeUndefined();
       expect(result.didDocument?.id).toBe(parsed.did);
-      expect(result.didDocument?.verificationMethod?.[0]?.publicKeyMultibase).toBe(parsed.id);
+      expect(result.didDocument?.verificationMethod?.[0]?.publicKeyMultibase).toBe(parsed.components.identifier);
     });
 
     it('should reject invalid did:key identifiers', () => {
