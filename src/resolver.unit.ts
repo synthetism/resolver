@@ -57,12 +57,12 @@ export { parseDID } from './utils.js';
 // PURE UNIT ARCHITECTURE DID RESOLVER
 // =============================================================================
 
-interface PureDIDResolverConfig {
+interface ResolverConfig {
   cache?: boolean;
   emitEvents?: boolean;
 }
 
-interface PureDIDResolverProps extends UnitProps {
+interface ResolverProps extends UnitProps {
   cache: boolean;
   emitEvents: boolean;
   _cache?: Map<string, DIDResolutionResult>;
@@ -98,10 +98,10 @@ export interface DIDParseEvent extends Event {
  * 
  * No blockchain, no external networks, pure consciousness architecture.
  */
-export class PureDIDResolverUnit extends Unit<PureDIDResolverProps> {
+export class Resolver extends Unit<ResolverProps> {
   
   // Protected constructor enables evolution - Unit Architecture Doctrine 4
-  protected constructor(props: PureDIDResolverProps) {
+  protected constructor(props: ResolverProps) {
     super(props);
   }
 
@@ -172,8 +172,8 @@ export class PureDIDResolverUnit extends Unit<PureDIDResolverProps> {
   /**
    * Create Pure DID Resolver unit
    */
-  static create(config: PureDIDResolverConfig = {}): PureDIDResolverUnit {
-    const props: PureDIDResolverProps = {
+  static create(config: ResolverConfig = {}): Resolver {
+    const props: ResolverProps = {
       dna: createUnitSchema({
         id: 'pure-did-resolver',
         version: '1.0.0'
@@ -183,7 +183,7 @@ export class PureDIDResolverUnit extends Unit<PureDIDResolverProps> {
       _cache: config.cache ? new Map() : undefined
     };
 
-    return new PureDIDResolverUnit(props);
+    return new Resolver(props);
   }
 
   // =============================================================================

@@ -19,7 +19,7 @@
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/synthetism/did-resolver-unit.git"
+    "url": "git+https://github.com/synthetism/resolver.git"
   },
   "scripts": {
     "build": "tsc",

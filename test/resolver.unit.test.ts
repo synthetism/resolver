@@ -6,11 +6,11 @@
 
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { 
-  PureDIDResolverUnit, 
+  Resolver, 
   parseDID,
   type DIDResolveEvent,
   type DIDParseEvent 
-} from '../src/resolver.js';
+} from '../src/resolver.unit.js';
 
 import {    
     resolveDidKey,
@@ -18,10 +18,10 @@ import {
 } from '../src/utils.js';
 
 describe('Pure DID Resolver Unit', () => {
-  let resolver: PureDIDResolverUnit;
+  let resolver: Resolver;
 
   beforeEach(() => {
-    resolver = PureDIDResolverUnit.create({
+    resolver = Resolver.create({
       cache: true,
       emitEvents: false // Disable events for most tests
     });
@@ -226,7 +226,7 @@ describe('Pure DID Resolver Unit', () => {
     });
 
     it('should work without caching when disabled', async () => {
-      const noCacheResolver = PureDIDResolverUnit.create({ cache: false });
+      const noCacheResolver = Resolver.create({ cache: false });
       const didKey = 'did:key:z6MkhaXgBZDvotDkL5257faiztiGiC2QtKLGpbnnEGta2doK';
       
       const result = await noCacheResolver.resolve(didKey);
@@ -235,12 +235,12 @@ describe('Pure DID Resolver Unit', () => {
   });
 
   describe('Event System', () => {
-    let eventResolver: PureDIDResolverUnit;
+    let eventResolver: Resolver;
     let events: (DIDResolveEvent | DIDParseEvent)[] = [];
 
     beforeEach(() => {
       events = [];
-      eventResolver = PureDIDResolverUnit.create({
+      eventResolver = Resolver.create({
         cache: true,
         emitEvents: true
       });

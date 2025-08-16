@@ -134,8 +134,8 @@ export async function resolveDidWeb(parseResult: DIDParseResult): Promise<DIDRes
     
     const parts = components.identifier.split(':');
     const domain = decodeURIComponent(parts[0]);
-    const path = parts.length > 1 ? '/' + parts.slice(1).map(decodeURIComponent).join('/') : '';
-    
+    const path = parts.length > 1 ? `/${parts.slice(1).map(decodeURIComponent).join('/')}` : '';
+
     const url = `https://${domain}${path}/.well-known/did.json`;
     
     // In real implementation, fetch from URL
